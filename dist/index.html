@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GlassDock</title>
+<style>
+:root{--fg:#f4f6fb;--dim:rgba(244,246,251,.62);--chip:rgba(255,255,255,.09);--chip2:rgba(255,255,255,.16);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:transparent;color:var(--fg);font:13px/1.2 system-ui,"Segoe UI",sans-serif;overflow:hidden}
+#dock{position:fixed;inset:0;display:flex;align-items:center;gap:8px;padding:0 12px;overflow:hidden;user-select:none;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02));box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+#dock::-webkit-scrollbar{display:none}
+.apps{display:flex;gap:6px;padding-right:8px;border-right:1px solid var(--chip2)}
+.app{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;cursor:pointer;transition:transform .18s cubic-bezier(.3,1.6,.5,1);flex:none;position:relative}
+.app:hover{transform:translateY(-6px) scale(1.18)}
+.app.run::after{content:"";position:absolute;bottom:-5px;width:4px;height:4px;border-radius:50%;background:var(--fg)}
+.w{flex:none;height:42px;border-radius:14px;background:var(--chip);display:flex;align-items:center;gap:8px;padding:0 12px;cursor:default;white-space:nowrap}
+.w:hover{background:var(--chip2)}
+.w small{display:block;color:var(--dim);font-size:11px;margin-top:2px}
+.w b{font-weight:600}
+input{background:none;border:0;outline:0;color:var(--fg);font:inherit;width:120px}
+input::placeholder{color:var(--dim)}
+input[type=range]{width:70px;accent-color:#fff;height:4px}
+.cal{width:28px;height:28px;border-radius:7px;background:rgba(255,255,255,.14);text-align:center;font-weight:700;font-size:14px;line-height:1}
+.cal i{display:block;font-style:normal;font-size:7px;color:#ff6b5e;margin-top:3px;text-transform:uppercase}
+.play{cursor:pointer;font-size:16px}
+</style>
+</head>
+<body>
+
+<div id="dock">
+  <div class="apps" id="apps"></div>
+  <div class="w"><span>🔍</span><input id="q" placeholder="Suchen oder öffnen"></div>
+  <div class="w" id="media"><span class="play" id="play">▶</span><div><b id="mt">Kein Titel</b><small id="ms">Tippe auf Play</small></div></div>
+  <div class="w"><div class="cal"><i id="cm"></i><span id="cd"></span></div><div><b id="cw"></b><small id="cl"></small></div></div>
+  <div class="w"><span>⚙️</span><div><b id="cpu">0 %</b><small>CPU</small></div></div>
+  <div class="w"><span id="vi">🔊</span><input type="range" id="vol" min="0" max="100" value="70"></div>
+  <div class="w" id="x" title="Beenden" style="cursor:pointer"><span>✕</span></div>
+  <div class="w" style="flex-direction:column;align-items:flex-end;justify-content:center;gap:3px"><b id="t" style="font-size:15px"></b><small id="dt" style="margin:0"></small></div>
+</div>
+
+<script>
+// ---------- UI-Daten ----------
+const apps=[["📁","#e8b53a",1],["🌐","#2f8fe8",1],["🎮","#7a5af8",0],["📝","#e9533f",0],["💻","#2b6fd6",1],["💬","#5865f2",0],["🎵","#1fb26b",0],["⌨️","#3a3f4b",1]];
+const A=document.getElementById("apps");
+apps.forEach(([e,c,r])=>{const d=document.createElement("div");d.className="app"+(r?" run":"");d.textContent=e;d.style.background=c+"cc";A.append(d)});
+const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,"0");
+function tick(){const n=new Date();
+  $("t").textContent=pad(n.getHours())+":"+pad(n.getMinutes());
+  $("dt").textContent=n.toLocaleDateString("de-DE");
+  $("cm").textContent=n.toLocaleDateString("de-DE",{month:"short"});
+  $("cd").textContent=n.getDate();
+  $("cw").textContent=n.toLocaleDateString("de-DE",{weekday:"long"});
+  $("cl").textContent="KW "+Math.ceil(((n-new Date(n.getFullYear(),0,1))/864e5+new Date(n.getFullYear(),0,1).getDay()+1)/7);}
+$("x").onclick=()=>window.__TAURI__.core.invoke("quit");
+tick();setInterval(tick,5000);
+let cpu=25;setInterval(()=>{cpu=Math.max(4,Math.min(95,cpu+(Math.random()-.5)*18));$("cpu").textContent=Math.round(cpu)+" %"},1200);
+let playing=false;
+$("play").onclick=()=>{playing=!playing;$("play").textContent=playing?"⏸":"▶";$("mt").textContent=playing?"Lo-Fi Beats":"Kein Titel";$("ms").textContent=playing?"Chill Station":"Tippe auf Play"};
+$("vol").oninput=e=>{$("vi").textContent=e.target.value==0?"🔇":e.target.value<40?"🔉":"🔊"};
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.value){const v=e.target.value.trim();
+  try{const r=Function('"use strict";return ('+v.replace(/[^0-9+\-*/().\s]/g,"")+')')();if(v&&isFinite(r)&&/[0-9]/.test(v)&&/[+\-*/]/.test(v)){e.target.value="= "+r;return}}catch(_){}
+  e.target.value="";}});
+
+
+</script>
+</body>
+</html>
